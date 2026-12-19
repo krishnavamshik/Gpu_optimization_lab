@@ -5,3 +5,10 @@
 *.cubin
 *.fatbin
 out/
+*.exe
+
+# gpulab (Linux laptop) local state
+tools/gpulab/results/
+tools/gpulab/login.json
+tools/gpulab/config.local.json
+__pycache__/

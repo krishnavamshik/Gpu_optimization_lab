@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=gpulab
+Comment=Write CUDA/C/C++/Python on the laptop, run it on devkit-five
+Exec=/home/csg/Projects/gpulab/tools/gpulab/gpulab.py ui
+Icon=utilities-terminal
+Terminal=false
+Categories=Development;

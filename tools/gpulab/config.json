@@ -1,0 +1,14 @@
+{
+  "_comment": [
+    "Login (user + password) is in login.json next to this file (not in git).",
+    "hosts: tried in order — the Tailscale IP works from anywhere, the LAN IP only on",
+    "the lab network.",
+    "cuda_arch sm_87 = Jetson Orin. image = the laptop-side cross-compiler (toolchain/)."
+  ],
+  "hosts": ["100.123.128.109", "172.16.116.162"],
+  "remote_dir": "gpulab/runs",
+  "cuda_arch": "sm_87",
+  "image": "gpulab-cross:cuda12.6",
+  "timeout_s": 120,
+  "port": 8765
+}

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gpulab · devkit-five</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<style>
+  :root {
+    --bg: #15171c; --panel: #1c1f26; --line: #2a2e38; --text: #d7dae0; --dim: #8a90a0;
+    --accent: #76b900; --accent-ink: #0d1400; --sys: #6cb6d9; --build: #d9a54a; --err: #ef6b6b;
+    --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  .app { display: grid; grid-template-columns: 250px 1fr; grid-template-rows: 44px 1fr; height: 100vh; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 14px;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  header b { font-size: 15px; letter-spacing: .2px; }
+  header b span { color: var(--accent); }
+  .dev { margin-left: auto; color: var(--dim); font-size: 13px; display: flex; align-items: center; gap: 8px;
+    min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #666; flex: none; }
+  .dot.ok { background: var(--accent); } .dot.bad { background: var(--err); }
+  aside { border-right: 1px solid var(--line); overflow: auto; display: flex; flex-direction: column; }
+  aside h3 { margin: 0; padding: 12px 12px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .8px;
+    color: var(--dim); display: flex; justify-content: space-between; align-items: center; }
+  aside h3 button { background: none; border: 1px solid var(--line); border-radius: 5px; padding: 1px 8px;
+    font-size: 12px; cursor: pointer; text-transform: none; letter-spacing: 0; }
+  aside h3 button:hover { border-color: var(--dim); }
+  .list { padding: 0 6px 6px; }
+  .item { padding: 4px 8px; border-radius: 5px; cursor: pointer; font-family: var(--mono); font-size: 12.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item:hover { background: var(--line); }
+  .item.active { background: #2b3a12; color: #d8f5a2; }
+  .item.folder { color: var(--dim); cursor: default; }
+  .item.folder:hover { background: none; }
+  .run-row { display: flex; gap: 6px; align-items: baseline; }
+  .run-row .t { color: var(--dim); font-size: 11px; flex: none; }
+  .badge { font-size: 10px; padding: 0 5px; border-radius: 3px; flex: none; }
+  .badge.done { background: #2b3a12; color: #b6e36a; } .badge.failed { background: #3d1c1c; color: #ff9b9b; }
+  .badge.stopped { background: #333; color: #bbb; } .badge.live { background: #12324a; color: #8fd0ff; }
+  main { display: grid; grid-template-rows: auto 1fr 6px var(--outh, 38%); min-width: 0; min-height: 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  .fname { font-family: var(--mono); font-size: 13px; margin-right: auto; }
+  .fname .dirty { color: var(--build); }
+  .bar label { color: var(--dim); font-size: 12.5px; display: flex; align-items: center; gap: 5px; }
+  .bar input[type=text], .bar input[type=number] { background: var(--bg); border: 1px solid var(--line);
+    border-radius: 5px; padding: 4px 7px; font-family: var(--mono); font-size: 12.5px; }
+  .bar input[type=text] { width: 150px; } .bar input[type=number] { width: 64px; }
+  .btn { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 5px 12px;
+    cursor: pointer; }
+  .btn:hover { border-color: var(--dim); }
+  .btn.run { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .btn.run:disabled { opacity: .5; cursor: wait; }
+  .btn.stop { color: var(--err); }
+  .editor { min-height: 0; position: relative; }
+  .CodeMirror, #plain { position: absolute; inset: 0; height: 100%; font-family: var(--mono); font-size: 13.5px; }
+  #plain { width: 100%; background: var(--bg); color: var(--text); border: 0; padding: 10px; resize: none; }
+  .split { background: var(--line); cursor: row-resize; }
+  .out { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+  .out-head { display: flex; gap: 10px; align-items: center; padding: 6px 12px; background: var(--panel);
+    border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--dim); }
+  .out-head .grow { margin-left: auto; }
+  #log { margin: 0; overflow: auto; padding: 8px 12px; font: 12.5px/1.45 var(--mono); white-space: pre-wrap;
+    word-break: break-word; }
+  #log .sys { color: var(--sys); } #log .build { color: var(--build); } #log .err { color: var(--err); }
+  .empty { color: var(--dim); padding: 14px; }
+  @media (max-width: 720px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 44px auto 1fr; }
+    aside { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <b>gpu<span>lab</span></b>
+    <span style="color:var(--dim);font-size:13px">laptop → devkit-five</span>
+    <div class="dev"><span class="dot" id="dot"></span><span id="devtxt">checking device…</span></div>
+  </header>
+  <aside>
+    <h3>Programs <button id="new" title="New file or folder/file">+ New</button></h3>
+    <div class="list" id="tree"></div>
+    <h3>Runs</h3>
+    <div class="list" id="runs"></div>
+  </aside>
+  <main>
+    <div class="bar">
+      <span class="fname" id="fname">—</span>
+      <label>args <input type="text" id="args" placeholder="from // gpulab: args"></label>
+      <label>timeout <input type="number" id="timeout" placeholder="120" min="1"> s</label>
+      <label title="Profile with Nsight Systems; report.nsys-rep comes back in files/"><input type="checkbox" id="nsys"> nsys</label>
+      <label title="Log GPU busy % while it runs"><input type="checkbox" id="tegra" checked> GPU %</label>
+      <button class="btn" id="save" title="Ctrl+S">Save</button>
+      <button class="btn stop" id="stop">Stop</button>
+      <button class="btn run" id="run" title="Ctrl+Enter — save, build on the laptop, run on devkit-five">▶ Run on devkit-five</button>
+    </div>
+    <div class="editor" id="editor"></div>
+    <div class="split" id="split"></div>
+    <div class="out">
+      <div class="out-head"><span id="runid">no run yet</span><span id="status"></span>
+        <span class="grow"></span><button class="btn" id="openres" style="padding:2px 10px">Open results folder</button></div>
+      <pre id="log"><div class="empty">Pick a program on the left, then press ▶ Run (Ctrl+Enter).
+.cu → nvcc, .cpp → g++, .c → gcc are compiled on the laptop for aarch64; .py runs as-is.
+Settings in the source:  // gpulab: args 1024   // gpulab: flags -lcublas   // gpulab: timeout 300</div></pre>
+    </div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const api = async (path, body) => {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"},
+                                     body: JSON.stringify(body)} : undefined);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const esc = s => s.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+const LIVE = new Set(["starting", "compiling", "connecting", "running"]);
+
+// editor (CodeMirror if the CDN loaded, a plain textarea otherwise)
+let cm = null, plain = null, current = null, dirty = false, viewing = null, since = 0, poller = null;
+if (window.CodeMirror) {
+  cm = CodeMirror($("editor"), {theme: "material-darker", lineNumbers: true, indentUnit: 4, tabSize: 4,
+    matchBrackets: true, autoCloseBrackets: true, extraKeys: {Tab: c => c.replaceSelection("    ")}});
+  cm.on("change", () => setDirty(true));
+} else {
+  plain = document.createElement("textarea"); plain.id = "plain"; plain.spellcheck = false;
+  $("editor").appendChild(plain); plain.addEventListener("input", () => setDirty(true));
+}
+const getText = () => cm ? cm.getValue() : plain.value;
+function setText(t, path) {
+  if (cm) {
+    const mode = /\.py$/.test(path) ? "python" : /\.c$/.test(path) ? "text/x-csrc" : "text/x-c++src";
+    cm.setOption("mode", mode); cm.setValue(t); cm.clearHistory(); cm.focus();
+  } else plain.value = t;
+  setDirty(false);
+}
+function setDirty(d) {
+  dirty = d;
+  $("fname").innerHTML = current ? esc(current) + (d ? ' <span class="dirty">●</span>' : "") : "—";
+}
+
+async function loadTree() {
+  const items = await api("/api/tree");
+  $("tree").innerHTML = items.map(it => {
+    const depth = it.path.split("/").length - 1, name = it.path.split("/").pop();
+    return `<div class="item ${it.dir ? "folder" : ""} ${it.path === current ? "active" : ""}"
+      style="padding-left:${8 + depth * 14}px" data-path="${esc(it.path)}" data-dir="${it.dir}">
+      ${it.dir ? "▸ " + esc(name) + "/" : esc(name)}</div>`;
+  }).join("") || '<div class="empty">programs/ is empty — press + New</div>';
+  $("tree").querySelectorAll('.item[data-dir="false"]').forEach(el => el.onclick = () => openFile(el.dataset.path));
+}
+async function openFile(path) {
+  if (dirty && current && !confirm(`Discard unsaved changes to ${current}?`)) return;
+  const f = await api("/api/file?path=" + encodeURIComponent(path));
+  current = path; setText(f.content, path);
+  localStorage.setItem("gpulab.file", path);
+  loadTree();
+}
+async function save() {
+  if (!current) return;
+  await api("/api/file", {path: current, content: getText()});
+  setDirty(false);
+}
+
+const TEMPLATES = {
+  cu: `// gpulab: args 1024\n#include <cstdio>\n#include <cstdlib>\n#include <cuda_runtime.h>\n\n__global__ void kernel(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = i * 2.0f;\n}\n\nint main(int argc, char** argv) {\n    int n = argc > 1 ? atoi(argv[1]) : 1024;\n    float* x;\n    cudaMallocManaged(&x, n * sizeof(float));\n    kernel<<<(n + 255) / 256, 256>>>(x, n);\n    cudaError_t e = cudaDeviceSynchronize();\n    printf("%s  x[%d] = %.1f\\n", cudaGetErrorString(e), n - 1, x[n - 1]);\n    cudaFree(x);\n    return e != cudaSuccess;\n}\n`,
+  cpp: `#include <cstdio>\n\nint main(int argc, char** argv) {\n    printf("hello from devkit-five\\n");\n    return 0;\n}\n`,
+  c: `#include <stdio.h>\n\nint main(int argc, char** argv) {\n    printf("hello from devkit-five\\n");\n    return 0;\n}\n`,
+  py: `import numpy as np\n\nprint("hello from devkit-five, numpy", np.__version__)\n`,
+};
+$("new").onclick = async () => {
+  const name = prompt("New file in programs/  (e.g. 06_reduce.cu, or myproj/main.cu for a folder project)");
+  if (!name) return;
+  const ext = name.split(".").pop();
+  try {
+    await api("/api/file", {path: name, content: TEMPLATES[ext] || ""});
+    dirty = false; await openFile(name);
+  } catch (e) { alert(e.message); }
+};
+
+// runs
+async function loadRuns() {
+  const runs = await api("/api/runs");
+  $("runs").innerHTML = runs.map(r => {
+    const st = LIVE.has(r.status) ? "live" : r.status;
+    const when = r.id.slice(9, 11) + ":" + r.id.slice(11, 13) + ":" + r.id.slice(13, 15);
+    return `<div class="item run-row ${r.id === viewing ? "active" : ""}" data-id="${esc(r.id)}">
+      <span class="t">${when}</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(r.id.slice(16))}</span>
+      <span class="badge ${st}">${esc(r.status || "?")}</span></div>`;
+  }).join("") || '<div class="empty">none yet</div>';
+  $("runs").querySelectorAll(".item").forEach(el => el.onclick = () => view(el.dataset.id));
+}
+function view(id) {
+  viewing = id; since = 0; $("log").innerHTML = ""; $("runid").textContent = id;
+  clearTimeout(poller); poll(); loadRuns();
+}
+async function poll() {
+  const id = viewing;
+  let r;
+  try { r = await api(`/api/run?id=${encodeURIComponent(id)}&since=${since}`); }
+  catch (e) { $("status").textContent = e.message; return; }
+  if (id !== viewing) return;
+  const log = $("log"), atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+  log.insertAdjacentHTML("beforeend", r.lines.map(([k, t]) => `<span class="${k}">${esc(t)}</span>\n`).join(""));
+  if (atBottom) log.scrollTop = log.scrollHeight;
+  since = r.next;
+  $("status").innerHTML = `<span class="badge ${LIVE.has(r.status) ? "live" : r.status}">${r.status}</span>`;
+  if (LIVE.has(r.status)) poller = setTimeout(poll, 250);
+  else { $("run").disabled = false; loadRuns(); }
+}
+async function run() {
+  if (!current) return alert("Open a program first");
+  try {
+    await save();
+    $("run").disabled = true;
+    const {id} = await api("/api/run", {path: current, args: $("args").value, nsys: $("nsys").checked,
+      tegrastats: $("tegra").checked, timeout: parseInt($("timeout").value) || null});
+    view(id);
+  } catch (e) { $("run").disabled = false; alert(e.message); }
+}
+$("run").onclick = run;
+$("save").onclick = () => save().catch(e => alert(e.message));
+$("stop").onclick = () => api("/api/stop", {});
+$("openres").onclick = () => viewing && api("/api/open", {id: viewing});
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save().catch(x => alert(x.message)); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); if (!$("run").disabled) run(); }
+});
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+// drag the bar between editor and output
+$("split").onmousedown = e => {
+  e.preventDefault();
+  const main = document.querySelector("main"), box = main.getBoundingClientRect();
+  const move = ev => main.style.setProperty("--outh",
+    Math.min(Math.max(box.bottom - ev.clientY, 80), box.height - 120) + "px");
+  const up = () => { document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
+                     cm && cm.refresh(); };
+  document.addEventListener("mousemove", move); document.addEventListener("mouseup", up);
+};
+
+async function device() {
+  try {
+    const d = await api("/api/device");
+    $("dot").className = "dot " + (d.ok ? "ok" : "bad");
+    $("devtxt").textContent = d.ok ? `${d.host} · ${d.info}` : d.error;
+  } catch (e) { $("dot").className = "dot bad"; $("devtxt").textContent = e.message; }
+}
+
+(async () => {
+  await loadTree(); loadRuns(); device(); setInterval(device, 30000);
+  let last = null;
+  try { last = localStorage.getItem("gpulab.file"); } catch (e) {}
+  const first = document.querySelector('#tree .item[data-dir="false"]');
+  if (location.hash.startsWith("#run=")) view(decodeURIComponent(location.hash.slice(5)));
+  if (last && document.querySelector(`#tree .item[data-path="${CSS.escape(last)}"]`)) openFile(last);
+  else if (first) openFile(first.dataset.path);
+})();
+</script>
+</body>
+</html>
